@@ -1,0 +1,168 @@
+#
+#server:
+#  port: 8080
+#
+#spring:
+#  application:
+#    name: api-gateway
+#
+#  cloud:
+#    gateway:
+#      enabled: true
+#      discovery:
+#        locator:
+#          enabled: false
+#
+#      routes:
+#        # AUTH SERVICE
+#        - id: auth-service
+#          uri: lb://auth-service
+#          predicates:
+#            - Path=/api/auth/**
+#
+#        # USER SERVICE
+#        - id: user-service
+#          uri: lb://user-service
+#          predicates:
+#            - Path=/users/**
+#
+#        # BOOK SERVICE
+#        - id: book-service
+#          uri: lb://book-service
+#          predicates:
+#            - Path=/books/**
+#
+#        # RENTAL SERVICE
+#        - id: rental-service
+#          uri: lb://rental-service
+#          predicates:
+#            - Path=/rentals/**
+#
+#        # FINE SERVICE
+#        - id: fine-service
+#          uri: lb://fine-service
+#          predicates:
+#            - Path=/fines/**
+#
+#        # NOTIFICATION SERVICE
+#        - id: notification-service
+#          uri: lb://notification-service
+#          predicates:
+#            - Path=/notifications/**
+#
+#eureka:
+#  client:
+#    register-with-eureka: true
+#    fetch-registry: true
+#    service-url:
+#      defaultZone: http://localhost:8761/eureka/
+#
+#  instance:
+#    prefer-ip-address: true
+#    health-check-url-path: /actuator/health
+#    status-page-url-path: /actuator/info
+#
+#app:
+#  jwt:
+#    secret: ${JWT_SECRET:bibliotech-super-secret-key-for-hs256-signing-2026}
+#
+#management:
+#  endpoints:
+#    web:
+#      exposure:
+#        include: gateway,health,info
+#
+#  endpoint:
+#    health:
+#      show-details: always
+#
+#logging:
+#  level:
+#    com.bibliotech.gateway: INFO
+#    com.netflix.discovery: INFO
+
+
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+
+  cloud:
+    gateway:
+      enabled: true
+      discovery:
+        locator:
+          enabled: false
+
+      routes:
+
+        # AUTH SERVICE
+        - id: auth-service
+          uri: lb://AUTH-SERVICE
+          predicates:
+            - Path=/api/auth/**
+          filters:
+            - RewritePath=/api/auth/(?<segment>.*), /auth/$\{segment}
+
+        # USER SERVICE
+        - id: user-service
+          uri: lb://USER-SERVICE
+          predicates:
+            - Path=/users/**
+
+        # BOOK SERVICE
+        - id: book-service
+          uri: lb://BOOK-SERVICE
+          predicates:
+            - Path=/books/**
+
+        # RENTAL SERVICE
+        - id: rental-service
+          uri: lb://RENTAL-SERVICE
+          predicates:
+            - Path=/rentals/**
+
+        # FINE SERVICE
+        - id: fine-service
+          uri: lb://FINE-SERVICE
+          predicates:
+            - Path=/fines/**
+
+        # NOTIFICATION SERVICE
+        - id: notification-service
+          uri: lb://NOTIFICATION-SERVICE
+          predicates:
+            - Path=/notifications/**
+
+eureka:
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+
+  instance:
+    prefer-ip-address: true
+    health-check-url-path: /actuator/health
+    status-page-url-path: /actuator/info
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:bibliotech-super-secret-key-for-hs256-signing-2026}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: gateway,health,info
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    com.bibliotech.gateway: INFO
+    com.netflix.discovery: INFO
+

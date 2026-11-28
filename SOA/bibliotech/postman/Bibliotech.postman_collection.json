@@ -1,0 +1,843 @@
+{
+	"info": {
+		"_postman_id": "b85e2f10-4b7d-4d87-99f1-24e4f3d2a911",
+		"name": "Bibliotech - SOA Microservices",
+		"description": "Cluster 2 Internal Review 1 - full test suite for the Bibliotech microservices platform (Eureka + Gateway + 6 business services).\n\nSetup:\n1. Ensure Eureka (:8761), all 6 services and Gateway (:8080) are running.\n2. Register an Admin via POST /auth/register using the pre-built body (change email to a unique value).\n3. Run \"AUTH - Login (Admin)\" and use the returned JWT as the bearer token.\n4. Login as student and librarian for the role-contrast tests.\n\nEnv variables used: baseUrl=http://localhost:8080\nRecommended folder order: Infrastructure -> AUTH -> USERS -> BOOKS -> RENTALS -> FINES -> NOTIFICATIONS.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "adminToken",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "librarianToken",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "studentToken",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "studentUserId",
+			"value": "3",
+			"type": "string"
+		},
+		{
+			"key": "bookId",
+			"value": "1",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "Infrastructure",
+			"item": [
+				{
+					"name": "Eureka - Dashboard",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "http://localhost:8761/"
+					}
+				},
+				{
+					"name": "Eureka - Registered Apps (REST)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "http://localhost:8761/eureka/apps"
+					}
+				},
+				{
+					"name": "Eureka - Health",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "http://localhost:8761/actuator/health"
+					}
+				}
+			]
+		},
+		{
+			"name": "AUTH",
+			"item": [
+				{
+					"name": "AUTH - Register (Admin)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"admin@bibliotech.com\",\n  \"password\": \"Admin@123\",\n  \"name\": \"System Administrator\",\n  \"role\": \"ADMIN\"\n}"
+						},
+						"url": "{{baseUrl}}/auth/register"
+					}
+				},
+				{
+					"name": "AUTH - Register (Librarian)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"librarian@bibliotech.com\",\n  \"password\": \"Librarian@123\",\n  \"name\": \"Head Librarian\",\n  \"role\": \"LIBRARIAN\"\n}"
+						},
+						"url": "{{baseUrl}}/auth/register"
+					}
+				},
+				{
+					"name": "AUTH - Register (Student 1)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"student1@bibliotech.com\",\n  \"password\": \"Student@123\",\n  \"name\": \"Alice Student\",\n  \"role\": \"STUDENT\"\n}"
+						},
+						"url": "{{baseUrl}}/auth/register"
+					}
+				},
+				{
+					"name": "AUTH - Register (Student 2)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"student2@bibliotech.com\",\n  \"password\": \"Student@123\",\n  \"name\": \"Bob Student\",\n  \"role\": \"STUDENT\"\n}"
+						},
+						"url": "{{baseUrl}}/auth/register"
+					}
+				},
+				{
+					"name": "AUTH - Register (Duplicate email = 409)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"admin@bibliotech.com\",\n  \"password\": \"Admin@123\",\n  \"name\": \"Duplicate\",\n  \"role\": \"ADMIN\"\n}"
+						},
+						"url": "{{baseUrl}}/auth/register"
+					}
+				},
+				{
+					"name": "AUTH - Login (Admin)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var jsonData = pm.response.json();",
+									"pm.collectionVariables.set('adminToken', jsonData.token || jsonData.accessToken || '');"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"admin@bibliotech.com\",\n  \"password\": \"Admin@123\"\n}"
+						},
+						"url": "{{baseUrl}}/auth/login"
+					}
+				},
+				{
+					"name": "AUTH - Login (Librarian)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var jsonData = pm.response.json();",
+									"pm.collectionVariables.set('librarianToken', jsonData.token || jsonData.accessToken || '');"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"librarian@bibliotech.com\",\n  \"password\": \"Librarian@123\"\n}"
+						},
+						"url": "{{baseUrl}}/auth/login"
+					}
+				},
+				{
+					"name": "AUTH - Login (Student 1)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var jsonData = pm.response.json();",
+									"pm.collectionVariables.set('studentToken', jsonData.token || jsonData.accessToken || '');",
+									"pm.environment.set('studentToken', pm.collectionVariables.get('studentToken'));"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"student1@bibliotech.com\",\n  \"password\": \"Student@123\"\n}"
+						},
+						"url": "{{baseUrl}}/auth/login"
+					}
+				},
+				{
+					"name": "AUTH - Login (Wrong password = 401)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"student1@bibliotech.com\",\n  \"password\": \"WRONGpass\"\n}"
+						},
+						"url": "{{baseUrl}}/auth/login"
+					}
+				},
+				{
+					"name": "AUTH - Me (without token = 401)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/auth/me"
+					}
+				},
+				{
+					"name": "AUTH - Me (Admin token)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{adminToken}}"
+							}
+						],
+						"url": "{{baseUrl}}/auth/me"
+					}
+				}
+			]
+		},
+		{
+			"name": "USERS",
+			"item": [
+				{
+					"name": "USERS - List all (Admin) = 200",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{adminToken}}"
+							}
+						],
+						"url": "{{baseUrl}}/users"
+					}
+				},
+				{
+					"name": "USERS - List all (Student) = 403",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{studentToken}}"
+							}
+						],
+						"url": "{{baseUrl}}/users"
+					}
+				},
+				{
+					"name": "USERS - Get student 1 (owner) = 200",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{studentToken}}"
+							}
+						],
+						"url": "{{baseUrl}}/users/3"
+					}
+				},
+				{
+					"name": "USERS - Get own profile",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{studentToken}}"
+							}
+						],
+						"url": "{{baseUrl}}/auth/me/profile"
+					}
+				},
+				{
+					"name": "USERS - Get by username (studentId)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{studentToken}}"
+							}
+						],
+						"url": "{{baseUrl}}/users/by-username/3"
+					}
+				},
+				{
+					"name": "USERS - Get other user (Student2 as Student1) = 403",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{studentToken}}"
+							}
+						],
+						"url": "{{baseUrl}}/users/4"
+					}
+				},
+				{
+					"name": "USERS - Update own profile (Student)",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{studentToken}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Alice Student (Updated)\",\n  \"phone\": \"9876543210\",\n  \"role\": \"STUDENT\"\n}"
+						},
+						"url": "{{baseUrl}}/users/3"
+					}
+				},
+				{
+					"name": "USERS - Student tries to escalate role = 403",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{studentToken}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Alice\",\n  \"role\": \"ADMIN\"\n}"
+						},
+						"url": "{{baseUrl}}/users/3"
+					}
+				},
+				{
+					"name": "USERS - Delete user (Student) = 403",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{studentToken}}"
+							}
+						],
+						"url": "{{baseUrl}}/users/4"
+					}
+				},
+				{
+					"name": "USERS - Delete user (Admin) = 200",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{adminToken}}"
+							}
+						],
+						"url": "{{baseUrl}}/users/4"
+					}
+				}
+			]
+		},
+		{
+			"name": "BOOKS",
+			"item": [
+				{
+					"name": "BOOKS - Create (Librarian) = 201",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{librarianToken}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Clean Code\",\n  \"author\": \"Robert C. Martin\",\n  \"isbn\": \"9780132350884\",\n  \"category\": \"Software Engineering\",\n  \"totalCopies\": 5\n}"
+						},
+						"url": "{{baseUrl}}/books"
+					}
+				},
+				{
+					"name": "BOOKS - Create second (Librarian)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{librarianToken}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Design Patterns\",\n  \"author\": \"Erich Gamma\",\n  \"isbn\": \"9780201633610\",\n  \"category\": \"Software Engineering\",\n  \"totalCopies\": 3\n}"
+						},
+						"url": "{{baseUrl}}/books"
+					}
+				},
+				{
+					"name": "BOOKS - Create (Student) = 403",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{studentToken}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Hacking 101\",\n  \"author\": \"Nope\",\n  \"isbn\": \"0000000000000\",\n  \"category\": \"X\",\n  \"totalCopies\": 1\n}"
+						},
+						"url": "{{baseUrl}}/books"
+					}
+				},
+				{
+					"name": "BOOKS - List all (public)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/books"
+					}
+				},
+				{
+					"name": "BOOKS - Get by id (public)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/books/1"
+					}
+				},
+				{
+					"name": "BOOKS - Search by title",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/books/search?title=Clean"
+					}
+				},
+				{
+					"name": "BOOKS - Update (Librarian)",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{librarianToken}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Clean Code\",\n  \"author\": \"Robert C. Martin\",\n  \"isbn\": \"9780132350884\",\n  \"category\": \"Software Engineering\",\n  \"totalCopies\": 6\n}"
+						},
+						"url": "{{baseUrl}}/books/1"
+					}
+				},
+				{
+					"name": "BOOKS - Delete (Admin)",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{adminToken}}"
+							}
+						],
+						"url": "{{baseUrl}}/books/2"
+					}
+				},
+				{
+					"name": "BOOKS - Get missing id = 404",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/books/999"
+					}
+				},
+				{
+					"name": "BOOKS - Bad id type = 400",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/books/abc"
+					}
+				}
+			]
+		},
+		{
+			"name": "RENTALS",
+			"item": [
+				{
+					"name": "RENTALS - Student borrows book 1 = 201",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{studentToken}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"bookId\": 1\n}"
+						},
+						"url": "{{baseUrl}}/rentals/borrow"
+					}
+				},
+				{
+					"name": "RENTALS - Duplicate borrow = 409",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{studentToken}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"bookId\": 1\n}"
+						},
+						"url": "{{baseUrl}}/rentals/borrow"
+					}
+				},
+				{
+					"name": "RENTALS - List my rentals (Student)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{studentToken}}"
+							}
+						],
+						"url": "{{baseUrl}}/rentals/my"
+					}
+				},
+				{
+					"name": "RENTALS - List all rentals (Librarian)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{librarianToken}}"
+							}
+						],
+						"url": "{{baseUrl}}/rentals"
+					}
+				},
+				{
+					"name": "RENTALS - List all rentals (Student) = 403",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{studentToken}}"
+							}
+						],
+						"url": "{{baseUrl}}/rentals"
+					}
+				},
+				{
+					"name": "RENTALS - Active rentals (Librarian)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{librarianToken}}"
+							}
+						],
+						"url": "{{baseUrl}}/rentals/active"
+					}
+				},
+				{
+					"name": "RENTALS - Rental by id (Student owner) = 200",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{studentToken}}"
+							}
+						],
+						"url": "{{baseUrl}}/rentals/1"
+					}
+				},
+				{
+					"name": "RENTALS - Return book (Student) = fine recorded",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{studentToken}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"rentalId\": 1\n}"
+						},
+						"url": "{{baseUrl}}/rentals/return"
+					}
+				},
+				{
+					"name": "RENTALS - Manual overdue check (Librarian)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{librarianToken}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						},
+						"url": "{{baseUrl}}/rentals/overdue/check"
+					}
+				},
+				{
+					"name": "RENTALS - Borrow with bad JSON = 400",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{studentToken}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "not json at all {{"
+						},
+						"url": "{{baseUrl}}/rentals/borrow"
+					}
+				}
+			]
+		},
+		{
+			"name": "FINES",
+			"item": [
+				{
+					"name": "FINES - List all (Librarian) = 200",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{librarianToken}}"
+							}
+						],
+						"url": "{{baseUrl}}/fines"
+					}
+				},
+				{
+					"name": "FINES - List all (Student) = 403",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{studentToken}}"
+							}
+						],
+						"url": "{{baseUrl}}/fines"
+					}
+				},
+				{
+					"name": "FINES - Get by rentalId",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{librarianToken}}"
+							}
+						],
+						"url": "{{baseUrl}}/fines/1"
+					}
+				}
+			]
+		},
+		{
+			"name": "NOTIFICATIONS",
+			"item": [
+				{
+					"name": "NOTIF - List all (Admin) = 200",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{adminToken}}"
+							}
+						],
+						"url": "{{baseUrl}}/notifications"
+					}
+				},
+				{
+					"name": "NOTIF - List all (Student) = 403",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{studentToken}}"
+							}
+						],
+						"url": "{{baseUrl}}/notifications"
+					}
+				},
+				{
+					"name": "NOTIF - Mine (Student owns own notifications)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{studentToken}}"
+							}
+						],
+						"url": "{{baseUrl}}/notifications/user/3"
+					}
+				}
+			]
+		}
+	]
+}

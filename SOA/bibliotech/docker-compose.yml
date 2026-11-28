@@ -1,0 +1,240 @@
+version: "3.9"
+
+# ============================================================
+# BIBLIOTECH - Enterprise Academic Resource & Circulation Platform
+# Cluster 2 - Internal Review 1
+# 6 Business Microservices + API Gateway + Eureka + MySQL
+# Run:  docker compose up --build
+# ============================================================
+
+services:
+
+  # ------------------------------------------------------------
+  # MySQL 8 Database (all six service databases are auto-created
+  # via createDatabaseIfNotExist=true in each service's JDBC URL)
+  # ------------------------------------------------------------
+  mysql:
+    image: mysql:8.0
+    container_name: bibliotech-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD:-bibliotech123}
+      MYSQL_DATABASE: bibliotech_auth
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_PASSWORD:-bibliotech123}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ------------------------------------------------------------
+  # Eureka Discovery Server (:8761)
+  # ------------------------------------------------------------
+  eureka-server:
+    build:
+      context: ./eureka-server
+    container_name: eureka-server
+    restart: unless-stopped
+    ports:
+      - "8761:8761"
+    environment:
+      - EUREKA_URL=http://eureka-server:8761/eureka
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8761/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  # ------------------------------------------------------------
+  # Auth Service - registration, login, JWT generation (:8081)
+  # ------------------------------------------------------------
+  auth-service:
+    build:
+      context: ./auth-service
+    container_name: auth-service
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+    environment:
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
+      - MYSQL_USERNAME=root
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-bibliotech123}
+      - EUREKA_URL=http://eureka-server:8761/eureka
+      - JWT_SECRET=${JWT_SECRET:-bibliotech-super-secret-key-for-hs256-signing-2026}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+
+  # ------------------------------------------------------------
+  # User / Profile Service - user profile management (:8086)
+  # ------------------------------------------------------------
+  user-service:
+    build:
+      context: ./user-service
+    container_name: user-service
+    restart: unless-stopped
+    ports:
+      - "8086:8086"
+    environment:
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
+      - MYSQL_USERNAME=root
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-bibliotech123}
+      - EUREKA_URL=http://eureka-server:8761/eureka
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+
+  # ------------------------------------------------------------
+  # Book Service - primary inventory instance (:8082)
+  # ------------------------------------------------------------
+  book-service:
+    build:
+      context: ./book-service
+    container_name: book-service
+    restart: unless-stopped
+    ports:
+      - "8082:8082"
+    environment:
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
+      - MYSQL_USERNAME=root
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-bibliotech123}
+      - EUREKA_URL=http://eureka-server:8761/eureka
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+
+  # ------------------------------------------------------------
+  # Book Service - second instance for load balancing demo (:8085)
+  # ------------------------------------------------------------
+  book-service-2:
+    build:
+      context: ./book-service
+    container_name: book-service-2
+    restart: unless-stopped
+    ports:
+      - "8085:8082"
+    environment:
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
+      - MYSQL_USERNAME=root
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-bibliotech123}
+      - EUREKA_URL=http://eureka-server:8761/eureka
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+
+  # ------------------------------------------------------------
+  # Rental Service - loan lifecycle, duplicate prevention (:8083)
+  # ------------------------------------------------------------
+  rental-service:
+    build:
+      context: ./rental-service
+    container_name: rental-service
+    restart: unless-stopped
+    ports:
+      - "8083:8083"
+    environment:
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
+      - MYSQL_USERNAME=root
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-bibliotech123}
+      - EUREKA_URL=http://eureka-server:8761/eureka
+      - DAILY_FINE=10
+      - RENTAL_DUE_DAYS=14
+      - OVERDUE_CRON=0 0 2 * * *
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+
+  # ------------------------------------------------------------
+  # Fine Service - fine calculation and records (:8084)
+  # ------------------------------------------------------------
+  fine-service:
+    build:
+      context: ./fine-service
+    container_name: fine-service
+    restart: unless-stopped
+    ports:
+      - "8084:8084"
+    environment:
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
+      - MYSQL_USERNAME=root
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-bibliotech123}
+      - EUREKA_URL=http://eureka-server:8761/eureka
+      - DAILY_FINE=10
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+
+  # ------------------------------------------------------------
+  # Notification Service - borrow/return/overdue/fine notices (:8087)
+  # ------------------------------------------------------------
+  notification-service:
+    build:
+      context: ./notification-service
+    container_name: notification-service
+    restart: unless-stopped
+    ports:
+      - "8087:8087"
+    environment:
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
+      - MYSQL_USERNAME=root
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-bibliotech123}
+      - EUREKA_URL=http://eureka-server:8761/eureka
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+
+  # ------------------------------------------------------------
+  # API Gateway - single entry point, JWT validation, routing (:8080)
+  # ------------------------------------------------------------
+  api-gateway:
+    build:
+      context: ./api-gateway
+    container_name: api-gateway
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - EUREKA_URL=http://eureka-server:8761/eureka
+      - JWT_SECRET=${JWT_SECRET:-bibliotech-super-secret-key-for-hs256-signing-2026}
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      auth-service:
+        condition: service_started
+      user-service:
+        condition: service_started
+      book-service:
+        condition: service_started
+      rental-service:
+        condition: service_started
+      fine-service:
+        condition: service_started
+      notification-service:
+        condition: service_started
+
+volumes:
+  mysql_data:
